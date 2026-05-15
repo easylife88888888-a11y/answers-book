@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣版 占卜之書</title>
+    <style>
+        :root {
+            --primary-color: #e63946;
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #ffffff;
+        }
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
+        }
+        .subtitle {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+        .input-group {
+            margin-bottom: 25px;
+        }
+        input[type="text"] {
+            width: 80%;
+            padding: 12px;
+            border: 2px solid #444;
+            border-radius: 25px;
+            background-color: #222;
+            color: #fff;
+            font-size: 1.1rem;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        button {
+            padding: 12px 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.2s;
+            background-color: #444;
+            color: #fff;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        button.fate { background-color: #e63946; }
+        button.career { background-color: #457b9d; }
+        button.love { background-color: #ffb703; color: #000; }
+        
+        /* 卡片翻轉動畫效果 */
+        .card-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 220px;
+            margin-top: 20px;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .card-front {
+            background: linear-gradient(135deg, #2c3e50, #0f172a);
+            border: 3px solid #34495e;
+            color: #7f8c8d;
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+        }
+        .card-front::after {
+            content: "📖 點擊翻開解答";
+            font-size: 1rem;
+            margin-top: 10px;
+            color: #555;
+        }
+        .card-back {
+            background-color: var(--card-bg);
+            transform: rotateY(180deg);
+            border: 3px solid var(--primary-color);
+        }
+        .answer-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--primary-color);
+            margin-bottom: 12px;
+        }
+        .answer-desc {
+            font-size: 1.1rem;
+            color: #ddd;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>台灣版 占卜之書</h1>
+    <div class="subtitle">心中默念一個「是非題」，選擇領域抽取解答</div>
+
+    <div class="input-group">
+        <input type="text" id="questionInput" placeholder="在此輸入你的困惑（選填）...">
+    </div>
+
+    <div class="btn-group">
+        <button class="fate" onclick="drawCard('fate')">🔮 命運直球</button>
+        <button class="career" onclick="drawCard('career')">💼 行事曆</button>
+        <button class="love" onclick="drawCard('love')">💔 暈船診所</button>
+    </div>
+
+    <div class="card-container">
+        <div class="card" id="answerCard" onclick="toggleCard()">
+            <div class="card-face card-front">
+                <div>THE BOOK OF ANSWERS</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="answer-title" id="ansTitle">等待指引</div>
+                <div class="answer-desc" id="ansDesc">請先點選上方按鈕抽取。</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 台灣版資料庫
+    const database = {
+        fate: [
+            { title: "穩了！", desc: "毫無懸念，連媽祖都給了聖筊。" },
+            { title: "先不要。", desc: "現在衝動，等等就去路邊抱頭痛哭。" },
+            { title: "聽阿嬤的話。", desc: "長輩的直覺這次是對的，別鐵齒。" },
+            { title: "去喝杯珍奶再說。", desc: "你只是血糖低，現在做的決定都不算數。" },
+            { title: "好運正在大排長龍。", desc: "就像排隊買名店蛋黃酥一樣，再等一下就輪到你。" },
+            { title: "加辣不切。", desc: "沒時間猶豫了，直接來猛的、最對味。" },
+            { title: "直接確診沒救。", desc: "這個想法太瘋狂，建議立刻放棄。" }
+        ],
+        career: [
+            { title: "可以準備提辭呈了。", desc: "下一站，發大財。" },
+            { title: "這是一塊大餅。", desc: "老闆又在畫大餅，看得到吃不到，快逃。" },
+            { title: "準備加班到懷疑人生。", desc: "先點好雞排加珍奶，今晚要挑燈夜戰了。" },
+            { title: "發票會中兩百塊。", desc: "這就是你近期最大的財運，知足常樂。" },
+            { title: "先承認你就是公務員心態。", desc: "不想努力就安全牌打到底，沒事。" },
+            { title: "塊陶鴨（快逃啊）。", desc: "前方有坑，誰去誰倒楣。" },
+            { title: "直接財富自由。", desc: "這單會過，接下來準備數錢。" }
+        ],
+        love: [
+            { title: "他只是把你當工具人。", desc: "醒醒吧，你的功能跟工具箱裡的扳手差不多。" },
+            { title: "去萬華龍山寺走一趟。", desc: "月老在對你搖頭，趕快去現場補辦手續。" },
+            { title: "下一個會更好。", desc: "舊的不去，新的不來，這隻魚直接放生。" },
+            { title: "妥妥的暈船仔。", desc: "勸你立刻上岸，海巡署都救不了你。" },
+            { title: "可以去登記結婚了。", desc: "直接帶上身分證，這對絕對正緣。" },
+            { title: "已讀不回是最高指導原則。", desc: "保持神祕感，現在回訊息你就輸了。" },
+            { title: "他是你的正緣……的絆腳石。", desc: "快踢開，不然會阻礙你發財。" }
+        ]
+    };
+
+    let currentPool = 'fate';
+
+    function drawCard(type) {
+        currentPool = type;
+        const card = document.getElementById('answerCard');
+        
+        // 先翻回正面以利重新洗牌的視覺感
+        card.classList.remove('flipped');
+        
+        // 延遲隨機抽取，等待翻回正面的動畫完成
+        setTimeout(() => {
+            const pool = database[type];
+            const randomIndex = Math.floor(Math.random() * pool.length);
+            const result = pool[randomIndex];
+            
+            // 替換背面的文字
+            document.getElementById('ansTitle').innerText = result.title;
+            document.getElementById('ansDesc').innerText = result.desc;
+            
+            // 動態變更背面邊框顏色以符合主題
+            const colors = { fate: '#e63946', career: '#457b9d', love: '#ffb703' };
+            document.querySelector('.card-back').style.borderColor = colors[type];
+            
+            // 自動翻面展現答案
+            card.classList.add('flipped');
+        }, 300);
+    }
+
+    // 點擊卡片本身也可以手動切換翻轉狀態
+    function toggleCard() {
+        const card = document.getElementById('answerCard');
+        card.classList.toggle('flipped');
+    }
+</script>
+
+</body>
+</html>
